@@ -1,67 +1,245 @@
 # Self-Learning AI Agent
 
-A FastAPI-powered learning agent with a lightweight React dashboard for portfolio demos.
+A full-stack AI agent built with Python, FastAPI, React and Ollama. The project combines tool execution, persistent memory, document understanding and an evaluation-driven learning loop to provide a more capable and context-aware AI assistant.
 
-## Run the application
+## Overview
 
-Start the API from the project folder:
+The Self-Learning AI Agent is designed to go beyond basic question answering. It can identify tasks, use tools, retrieve relevant memories, evaluate execution results and store useful lessons for future interactions.
+
+The system uses a locally hosted **Qwen 2.5 7B** model through Ollama for language generation, while SQLite provides local persistent storage for newly learned lessons.
+
+## Features
+
+- **AI-powered task handling:** Processes user queries and determines appropriate actions.
+- **Tool integration:** Supports calculator operations and web search.
+- **Document understanding:** Extracts PDF content and answers questions using relevant document excerpts.
+- **Persistent memory:** Retrieves relevant existing memories and stores new lessons locally using SQLite.
+- **Learning loop:** Evaluates tool execution and extracts lessons from interactions.
+- **Task evaluation:** Assesses execution results to support more reliable responses.
+- **Full-stack interface:** React frontend connected to a FastAPI backend.
+- **Local LLM integration:** Uses Qwen 2.5 7B through Ollama for local inference.
+
+## Architecture
+
+```text
+                 User
+                   |
+                   v
+            React Frontend
+                   |
+                   v
+             FastAPI Backend
+                   |
+                   v
+             Agent / Planner
+                   |
+          +--------+--------+
+          |        |        |
+          v        v        v
+       Memory    Tools    LLM
+          |        |        |
+          |    +---+---+    |
+          |    |   |   |    |
+          | Calculator |    |
+          | Web Search |    |
+          | PDF Reader |    |
+          |            |    |
+          +------ +----+----+
+                 |
+                 v
+          Result Evaluation
+                 |
+                 v
+          Lesson Extraction
+                 |
+                 v
+          Local SQLite Memory
+```
+
+## Technology Stack
+
+| Component | Technologies |
+|---|---|
+| Backend | Python, FastAPI |
+| Frontend | React, Vite |
+| Language Model | Qwen 2.5 7B |
+| Local LLM Runtime | Ollama |
+| Memory Storage | SQLite |
+| Existing Memory Integration | Mem0 |
+| Document Processing | PyPDF |
+| Web Search | DuckDuckGo |
+| Testing | Python unittest |
+
+## Project Structure
+
+```text
+self-learning-ai-agent/
+│
+├── app/
+│   ├── tools/
+│   │   ├── calculator.py
+│   │   ├── pdf_document.py
+│   │   ├── registry.py
+│   │   └── web_search.py
+│   │
+│   ├── agent.py
+│   ├── api.py
+│   ├── evaluator.py
+│   ├── executor.py
+│   ├── learning.py
+│   ├── learning_loop.py
+│   ├── lesson.py
+│   ├── local_memory.py
+│   ├── main.py
+│   ├── memory.py
+│   └── response.py
+│
+├── data/
+│   └── local_memory.db
+│
+├── frontend/
+│   ├── src/
+│   ├── package.json
+│   └── index.html
+│
+├── tests/
+│   └── test_document_qa.py
+│
+├── .env.example
+├── .gitignore
+├── README.md
+└── requirements.txt
+```
+
+## Installation and Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Manasdubey-14/self-learning-ai-agent.git
+cd self-learning-ai-agent
+```
+
+### 2. Create a Python virtual environment
+
+```bash
+python -m venv .venv
+```
+
+Activate it on Windows:
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1
+```
+
+### 3. Install backend dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 4. Install and configure Ollama
+
+Download and install Ollama:
+
+https://ollama.com/
+
+Pull the model:
+
+```bash
+ollama pull qwen2.5:7b
+```
+
+Make sure the Ollama service is running before starting the agent.
+
+### 5. Configure environment variables
+
+Create a `.env` file in the project root and configure the required credentials:
+
+```env
+MEM0_API_KEY=your_mem0_api_key
+```
+
+Do not commit your `.env` file or expose API credentials.
+
+### 6. Start the backend
+
+From the project root:
+
+```bash
 python -m uvicorn app.api:app --reload
 ```
 
-In a second terminal, start the dashboard:
+Backend API:
 
-```powershell
+```text
+http://127.0.0.1:8000
+```
+
+API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 7. Start the frontend
+
+Open another terminal:
+
+```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-Open the local URL Vite prints (normally `http://127.0.0.1:5173`). The interface sends requests to `http://127.0.0.1:8000/chat` by default. To use another API address, set `VITE_API_URL` before starting Vite.
+Open the local Vite URL displayed in the terminal, usually:
 
-## Frontend features
-
-- Message composer with loading and connection-error states
-- Agent answer plus calculator, web-search, or PDF-document output
-- Evaluation score with a visual meter
-- Learned lesson panel
-- Responsive, dark portfolio-ready design
-
-## Web search
-
-The agent can search the public web through DuckDuckGo's HTML results page. It
-does not require a paid search API or an additional environment variable.
-
-Use a query that needs current or externally verifiable information, for
-example:
-
-- `What is the latest Python release?`
-- `Research recent renewable-energy developments.`
-- `Find the current exchange rate for USD to INR.`
-
-The planner selects `web_search` for these requests, passes the returned
-titles, snippets, and URLs to the final response, evaluates the result, and
-saves a reusable lesson. The API host needs outbound internet access for the
-search to work. Search results can be incomplete or unavailable if the public
-provider changes or blocks a request.
-
-## PDF document questions
-
-Attach a text-based PDF in the dashboard, type a question such as `Summarize
-this document` or `What does page 3 say about the budget?`, and send it. The
-dashboard uses `POST /chat/document` with multipart form data; the regular
-`POST /chat` endpoint remains unchanged for calculator and web-search prompts.
-
-The API accepts one PDF per request. Uploads are not persisted by the agent,
-are limited to 10 MB and 100 pages, and must pass filename, MIME-type, and PDF
-signature checks. The local `pypdf` tool extracts text and returns a small set
-of relevant page excerpts to the response model. Image-only/scanned PDFs need
-OCR and are intentionally rejected in this first local-only version.
-
-Install the two added local dependencies before running the API:
-
-```powershell
-pip install -r requirements.txt
+```text
+http://localhost:5173
 ```
+
+## Testing
+
+Run the test suite from the project root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The current test suite covers document question answering, document extraction errors, planner behavior and tool selection.
+
+## Learning Mechanism
+
+The agent uses an evaluation-driven learning workflow:
+
+1. Receives a user query.
+2. Retrieves relevant memories.
+3. Determines and executes an appropriate action.
+4. Evaluates the execution result.
+5. Extracts a useful lesson when applicable.
+6. Stores the lesson in local SQLite memory.
+7. Retrieves relevant lessons during future interactions.
+
+This is a memory-based learning mechanism: it improves future behavior through stored lessons and retrieval rather than directly retraining the language model's weights.
+
+## Future Improvements
+
+- Semantic retrieval and improved memory ranking.
+- Expanded automated testing and evaluation.
+- More advanced task planning and tool selection.
+- Improved learning and lesson extraction strategies.
+- Additional tools and document formats.
+- Better error handling and production deployment.
+
+## Author
+
+**Manas Dubey**  
+B.Tech – Artificial Intelligence & Machine Learning  
+Sandip University
+
+- GitHub: https://github.com/Manasdubey-14
+- LinkedIn: [Add your LinkedIn profile URL]
+
+---
+
+*Developed as a personal project to explore agentic AI, LLM applications, persistent memory, tool use and evaluation-driven learning.*
