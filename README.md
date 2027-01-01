@@ -238,7 +238,7 @@ B.Tech – Artificial Intelligence & Machine Learning
 Sandip University
 
 - GitHub: https://github.com/Manasdubey-14
-- LinkedIn: linkedin.com/in/manas-dubey-630ba636b
+- - LinkedIn: [Connect with me](https://www.linkedin.com/in/manas-dubey-630ba636b/)
 
 ---
 
